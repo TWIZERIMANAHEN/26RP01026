@@ -71,6 +71,8 @@ configured to use the locally built image.
 
 ## Evidence and report
 
-See `REPORT_TEMPLATE.md` for the submitted report source and evidence notes.
+See `REPORT.md` for the completed implementation report. The Kubernetes YAML
+files are prepared, but runtime deployment is not claimed unless a working
+cluster is available and the rollout is verified.
 Use actual command output and screenshots from the machine where the work is
 performed; do not treat example commands as completed evidence.
