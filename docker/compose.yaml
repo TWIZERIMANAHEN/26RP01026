@@ -1,0 +1,10 @@
+services:
+  campushelp:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: campushelp:v1
+    container_name: campushelp
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
