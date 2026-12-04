@@ -1,25 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_DIR="${HOME}/CampusHelp"
+PROJECT_DIR="${1:-/opt/campushelp}"
 GROUP_NAME="campushelp"
 APP_USER="campushelp"
 
-echo "[1/4] Creating project group if missing..."
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "Run this script as root: sudo $0 [project-directory]" >&2
+  exit 1
+fi
+
+echo "[1/3] Creating project group if missing..."
 if ! getent group "${GROUP_NAME}" >/dev/null; then
-  sudo groupadd "${GROUP_NAME}"
+  groupadd --system "${GROUP_NAME}"
 fi
 
-echo "[2/4] Creating service user if missing..."
+echo "[2/3] Creating service user if missing..."
 if ! id "${APP_USER}" >/dev/null 2>&1; then
-  sudo useradd --system --create-home --gid "${GROUP_NAME}" --shell /usr/sbin/nologin "${APP_USER}"
+  useradd --system --home-dir "${PROJECT_DIR}" --no-create-home \
+    --gid "${GROUP_NAME}" --shell /usr/sbin/nologin "${APP_USER}"
 fi
 
-echo "[3/4] Creating project directories..."
-mkdir -p "${PROJECT_DIR}"/{app,scripts,docker,kubernetes,screenshots,documentation}
+echo "[3/3] Creating read-only project directories for the service user..."
+install -d -o root -g "${GROUP_NAME}" -m 2750 \
+  "${PROJECT_DIR}" \
+  "${PROJECT_DIR}/app" \
+  "${PROJECT_DIR}/scripts" \
+  "${PROJECT_DIR}/kubernetes" \
+  "${PROJECT_DIR}/documentation"
 
-echo "[4/4] Applying group ownership and permissions..."
-sudo chgrp -R "${GROUP_NAME}" "${PROJECT_DIR}"
-chmod -R g+rwX "${PROJECT_DIR}"
-
-echo "Setup completed. Verify users, groups and permissions before recording evidence."
+echo "Linux account and project directories are ready at ${PROJECT_DIR}."

@@ -1,20 +1,18 @@
 #!/usr/bin/env bash
-set -u
+set -euo pipefail
 
 echo "=== Identity ==="
 whoami
 hostname
 
 echo "=== Addresses and routes ==="
+hostname -I
 ip -brief address
 ip route
 
-echo "=== Listening TCP/UDP ports ==="
-ss -tuln
+echo "=== Listening TCP ports ==="
+ss -ltn
 
 echo "=== Local application health check ==="
-if curl -fsS http://127.0.0.1:5000/health; then
-  echo
-else
-  echo "CampusHelp is not responding on port 5000 yet."
-fi
+curl --fail --silent --show-error --max-time 3 http://127.0.0.1:5002/health
+echo

@@ -1,0 +1,33 @@
+[Unit]
+Description=CampusHelp student IT support application
+After=network.target
+
+[Service]
+Type=simple
+User=campushelp
+Group=campushelp
+WorkingDirectory=/opt/campushelp/app
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+Environment=HOST=127.0.0.1
+Environment=PORT=5002
+ExecStart=/opt/campushelp/venv/bin/python /opt/campushelp/app/app.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+UMask=0027
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

@@ -57,11 +57,20 @@ def home():
 
 @app.post("/tickets")
 def create_ticket():
+    ticket = {
+        "student": request.form.get("student", "").strip(),
+        "email": request.form.get("email", "").strip(),
+        "title": request.form.get("title", "").strip(),
+        "description": request.form.get("description", "").strip(),
+    }
+    limits = {"student": 80, "email": 120, "title": 120, "description": 1000}
+    if any(not value or len(value) > limits[field] for field, value in ticket.items()):
+        return {"error": "All fields are required and must be within their length limits."}, 400
+    if "@" not in ticket["email"] or any(character.isspace() for character in ticket["email"]):
+        return {"error": "A valid email address is required."}, 400
+
     tickets.append({
-        "student": request.form["student"].strip(),
-        "email": request.form["email"].strip(),
-        "title": request.form["title"].strip(),
-        "description": request.form["description"].strip(),
+        **ticket,
         "created": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     })
     return redirect(url_for("home"))
@@ -71,4 +80,7 @@ def health():
     return {"status": "healthy", "application": "CampusHelp"}, 200
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))
+    app.run(
+        host=os.environ.get("HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", "5000"))
+    )

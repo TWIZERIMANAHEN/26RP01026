@@ -1,53 +1,76 @@
-# CampusHelp – DevOps CAT 1 Project
+# CampusHelp DevOps CAT 1
 
-## Scenario
-CampusHelp is a student IT-support request application for a college. Students can submit support tickets and view submitted requests. IT staff can use the same application to review requests.
+CampusHelp is a Flask prototype for college IT-support requests. Students can
+submit a request and review requests held in the running process. This
+in-memory implementation is for a demonstrator, not production ticket storage.
 
-## Technology stack
-- Ubuntu Linux / WSL
-- Python 3 and Flask
-- Git and GitHub
+## Requirements and tests
+
+- Python 3.12+ and Flask 3.1.1
 - Docker
-- Kubernetes (local cluster such as Minikube or kind)
+- Kubernetes with `kubectl` (the manifests use a locally available image)
 
-## Project status
-This is a starter source package. You must run the commands, verify the services, and capture your own terminal outputs and screenshots. Do not present planned or expected outputs as evidence of completed work.
+Run the unit tests from the repository root:
 
-## Run locally
-```bash
-cd app
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
-```
-Open http://127.0.0.1:5000
-
-Health check:
-```bash
-curl http://127.0.0.1:5000/health
+```powershell
+python -m unittest discover -s tests -v
 ```
 
-## Build and run with Docker
-From the project root:
+## Linux account and service
+
+On Ubuntu with systemd enabled, provision the restricted service account and
+directories:
+
 ```bash
-docker build -t campushelp:v1 -f docker/Dockerfile .
-docker run -d --name campushelp -p 5000:5000 campushelp:v1
-docker ps
-curl http://localhost:5000/health
+sudo bash scripts/setup.sh /opt/campushelp
+sudo install -o root -g campushelp -m 0640 app/app.py /opt/campushelp/app/app.py
+sudo install -o root -g campushelp -m 0640 app/requirements.txt /opt/campushelp/requirements.txt
+sudo python3 -m venv /opt/campushelp/venv
+sudo /opt/campushelp/venv/bin/pip install -r /opt/campushelp/requirements.txt
+sudo install -o root -g root -m 0644 systemd/campushelp.service /etc/systemd/system/campushelp.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now campushelp.service
 ```
+
+The sample systemd unit binds to `127.0.0.1:5002` and applies systemd
+hardening. Check it with `systemctl status campushelp.service`, then run
+`bash scripts/network-check.sh`.
+
+## Docker
+
+Build and run an isolated local container:
+
+```bash
+docker build -t campushelp:cat1 -f docker/Dockerfile .
+docker run -d --name campushelp-cat1 -p 127.0.0.1:5001:5000 --restart unless-stopped \
+  --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+  --tmpfs /tmp:rw,noexec,nosuid,size=64m campushelp:cat1
+curl http://127.0.0.1:5001/health
+```
+
+The Compose configuration keeps the published port on the local host only.
 
 ## Kubernetes
-After installing and starting a local Kubernetes cluster:
+
+Build the image before applying the manifests. The deployment uses
+`campushelp:cat1` with `IfNotPresent`, readiness/liveness probes, resource
+limits, a non-root identity and a read-only root filesystem.
+
 ```bash
 kubectl apply -f kubernetes/configmap.yaml
 kubectl apply -f kubernetes/deployment.yaml
 kubectl apply -f kubernetes/service.yaml
-kubectl get deployments,pods,services
-kubectl scale deployment campushelp --replicas=3
-kubectl get pods
+kubectl rollout status deployment/campushelp
+kubectl get deployments,pods,services -o wide
+kubectl scale deployment/campushelp --replicas=3
+kubectl get pods -l app=campushelp
 ```
-The Service uses NodePort 30080. The exact access URL depends on your local cluster.
 
-## Evidence
-Save genuine screenshots and outputs in `screenshots/`. Record your actual username, hostname, IP address, command output, problems and fixes in your report.
+The Service exposes TCP 5000 and NodePort 30080. A local cluster must be
+configured to use the locally built image.
+
+## Evidence and report
+
+See `REPORT_TEMPLATE.md` for the submitted report source and evidence notes.
+Use actual command output and screenshots from the machine where the work is
+performed; do not treat example commands as completed evidence.
